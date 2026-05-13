@@ -1,0 +1,22 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Local clone of the library repo (re-cloned on startup)
+flow_library/
+
+# Workspace where retrieved flows land
+retrieved_flows/
+
+# Deploy log
+deploy_history.json
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,17 @@
+{
+  "flow_id": "LeadAssignment",
+  "category": "Lead",
+  "label": "Lead Assignment",
+  "api_version": "59.0",
+  "process_type": "AutoLaunchedFlow",
+  "trigger_object": "Lead",
+  "trigger_type": "RecordBeforeSave",
+  "variables": [{"name": "vLeadId", "data_type": "String", "is_input": true, "is_output": false, "is_collection": false, "description": "The Lead record Id"}],
+  "formulas": [{"name": "fOwnerQueue", "data_type": "String", "expression": "\"00G000000000001\""}],
+  "constants": [{"name": "DEFAULT_REGION", "data_type": "String", "value": "West"}],
+  "nodes": [
+    {"name": "start", "type": "Start", "label": "Start", "x": 50, "y": 50},
+    {"name": "AssignOwner", "type": "RecordUpdates", "label": "Assign Owner", "x": 250, "y": 50}
+  ],
+  "connectors": [{"from": "start", "to": "AssignOwner", "label": ""}]
+}

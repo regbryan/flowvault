@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>59.0</apiVersion>
+    <label>Lead Assignment</label>
+    <processType>AutoLaunchedFlow</processType>
+    <start>
+        <locationX>50</locationX>
+        <locationY>50</locationY>
+        <object>Lead</object>
+        <triggerType>RecordBeforeSave</triggerType>
+        <connector>
+            <targetReference>AssignOwner</targetReference>
+        </connector>
+    </start>
+    <recordUpdates>
+        <name>AssignOwner</name>
+        <label>Assign Owner</label>
+        <locationX>250</locationX>
+        <locationY>50</locationY>
+    </recordUpdates>
+    <variables>
+        <name>vLeadId</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+        <description>The Lead record Id</description>
+    </variables>
+    <formulas>
+        <name>fOwnerQueue</name>
+        <dataType>String</dataType>
+        <expression>"00G000000000001"</expression>
+    </formulas>
+    <constants>
+        <name>DEFAULT_REGION</name>
+        <dataType>String</dataType>
+        <value>
+            <stringValue>West</stringValue>
+        </value>
+    </constants>
+</Flow>
