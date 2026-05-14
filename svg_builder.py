@@ -18,21 +18,33 @@ H_GAP = 50   # horizontal gap between sibling nodes in a layer
 V_GAP = 50   # vertical gap between layers
 PAD = 28     # outer padding
 
-# Per-type visual style: shape + fill + small icon glyph
+# Per-type visual style. Monochromatic — shape carries the meaning, not color.
+# Start: dark pill (the only filled shape — visual entry point).
+# Decisions: diamond. Everything else: rectangle.
 TYPE_STYLE = {
-    "Start":         {"shape": "pill",    "fill": "#0070d2", "icon": "▶"},
-    "Decisions":     {"shape": "diamond", "fill": "#f4bc25", "icon": "?"},
-    "RecordUpdates": {"shape": "rect",    "fill": "#4bca81", "icon": "✎"},
-    "RecordCreates": {"shape": "rect",    "fill": "#4bca81", "icon": "+"},
-    "RecordDeletes": {"shape": "rect",    "fill": "#e74c3c", "icon": "✕"},
-    "RecordLookups": {"shape": "rect",    "fill": "#9b59b6", "icon": "⚲"},
-    "ActionCalls":   {"shape": "rect",    "fill": "#e67e22", "icon": "⚡"},
-    "Screens":       {"shape": "rect",    "fill": "#1abc9c", "icon": "▢"},
-    "Assignments":   {"shape": "rect",    "fill": "#5a7fa8", "icon": "="},
-    "Loops":         {"shape": "rect",    "fill": "#3498db", "icon": "↻"},
-    "Subflows":      {"shape": "rect",    "fill": "#8e44ad", "icon": "⊕"},
+    "Start":         {"shape": "pill"},
+    "Decisions":     {"shape": "diamond"},
+    "RecordUpdates": {"shape": "rect"},
+    "RecordCreates": {"shape": "rect"},
+    "RecordDeletes": {"shape": "rect"},
+    "RecordLookups": {"shape": "rect"},
+    "ActionCalls":   {"shape": "rect"},
+    "Screens":       {"shape": "rect"},
+    "Assignments":   {"shape": "rect"},
+    "Loops":         {"shape": "rect"},
+    "Subflows":      {"shape": "rect"},
 }
-DEFAULT_STYLE = {"shape": "rect", "fill": "#7f8c8d", "icon": ""}
+DEFAULT_STYLE = {"shape": "rect"}
+
+# Soft monochrome palette — light fills, low contrast.
+START_FILL = "#e2e8f0"
+START_STROKE = "#cbd5e1"
+NODE_FILL = "#ffffff"
+NODE_STROKE = "#e2e8f0"
+NODE_TEXT = "#334155"
+NODE_SUBTEXT = "#94a3b8"
+CONNECTOR = "#cbd5e1"
+CANVAS_BG = "#f8fafc"
 
 
 def _layer_nodes(nodes: list, connectors: list) -> dict:
@@ -116,24 +128,24 @@ def _layout(nodes: list, connectors: list):
 def _node_shape(node: dict, x: float, y: float) -> str:
     """Render a single node's shape (no text)."""
     style = TYPE_STYLE.get(node["type"], DEFAULT_STYLE)
-    fill = style["fill"]
     shape = style["shape"]
+    is_start = node["type"] == "Start"
+    fill = START_FILL if is_start else NODE_FILL
+    stroke = START_STROKE if is_start else NODE_STROKE
+    common = f'fill="{fill}" stroke="{stroke}" stroke-width="1.25" filter="url(#node-shadow)"'
     if shape == "pill":
         rx = NODE_H // 2
         return (
             f'<rect x="{x}" y="{y}" width="{NODE_W}" height="{NODE_H}" '
-            f'rx="{rx}" ry="{rx}" fill="{fill}" filter="url(#node-shadow)"/>'
+            f'rx="{rx}" ry="{rx}" {common}/>'
         )
     if shape == "diamond":
         cx, cy = x + NODE_W / 2, y + NODE_H / 2
         pts = f"{cx},{y} {x + NODE_W},{cy} {cx},{y + NODE_H} {x},{cy}"
-        return (
-            f'<polygon points="{pts}" fill="{fill}" '
-            f'filter="url(#node-shadow)"/>'
-        )
+        return f'<polygon points="{pts}" {common}/>'
     return (
         f'<rect x="{x}" y="{y}" width="{NODE_W}" height="{NODE_H}" '
-        f'rx="8" ry="8" fill="{fill}" filter="url(#node-shadow)"/>'
+        f'rx="10" ry="10" {common}/>'
     )
 
 
@@ -157,16 +169,15 @@ def build_svg(nodes: list, connectors: list) -> str:
     parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" '
         f'height="{height}" viewBox="0 0 {width} {height}" '
-        f'style="background:#f8f9fa;border-radius:8px;font-family:Segoe UI,system-ui,sans-serif">',
-        # Drop shadow filter + arrow marker
+        f'style="background:{CANVAS_BG};border-radius:8px;font-family:Inter,Segoe UI,system-ui,sans-serif">',
         '<defs>'
         '<filter id="node-shadow" x="-20%" y="-20%" width="140%" height="140%">'
-        '<feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0b1f3a" '
-        'flood-opacity="0.18"/>'
+        '<feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#0f172a" '
+        'flood-opacity="0.08"/>'
         '</filter>'
         '<marker id="arrow" markerWidth="10" markerHeight="10" '
         'refX="8" refY="5" orient="auto">'
-        '<path d="M0,0 L10,5 L0,10 z" fill="#90a4ae"/>'
+        f'<path d="M0,0 L10,5 L0,10 z" fill="{CONNECTOR}"/>'
         '</marker>'
         '</defs>',
     ]
@@ -186,7 +197,7 @@ def build_svg(nodes: list, connectors: list) -> str:
         c2y = y1 + (y2 - y1) * 0.5
         parts.append(
             f'<path d="M{x1},{y1} C{x1},{c1y} {x2},{c2y} {x2},{y2}" '
-            f'fill="none" stroke="#90a4ae" stroke-width="2" '
+            f'fill="none" stroke="{CONNECTOR}" stroke-width="1.5" '
             f'marker-end="url(#arrow)"/>'
         )
         label = conn.get("label", "")
@@ -194,44 +205,36 @@ def build_svg(nodes: list, connectors: list) -> str:
             lx = (x1 + x2) // 2
             ly = (y1 + y2) // 2
             text = _escape_xml(label)
-            # Background pill so the label is readable over the arrow
             pad_x = 6
             approx_w = max(36, len(label) * 6 + pad_x * 2)
             parts.append(
                 f'<rect x="{lx - approx_w // 2}" y="{ly - 9}" '
                 f'width="{approx_w}" height="18" rx="9" '
-                f'fill="#ffffff" stroke="#cfd8dc"/>'
+                f'fill="#ffffff" stroke="#e2e8f0"/>'
             )
             parts.append(
                 f'<text x="{lx}" y="{ly + 4}" text-anchor="middle" '
-                f'font-size="11" fill="#37474f">{text}</text>'
+                f'font-size="11" fill="{NODE_SUBTEXT}">{text}</text>'
             )
 
     # Nodes + labels
     for n in nodes:
         x, y = pos[n["name"]]
-        style = TYPE_STYLE.get(n["type"], DEFAULT_STYLE)
+        text_color = NODE_TEXT
+        subtitle_color = NODE_SUBTEXT
+        subtitle_opacity = "1"
         parts.append(_node_shape(n, x, y))
-        icon = style.get("icon", "")
         label = _escape_xml(_truncate(n.get("label") or n["name"]))
-        if icon:
-            parts.append(
-                f'<text x="{x + 16}" y="{y + NODE_H // 2 - 2}" '
-                f'font-size="14" fill="#ffffff" font-weight="700" '
-                f'opacity="0.75">{icon}</text>'
-            )
-        # Main label
         parts.append(
             f'<text x="{x + NODE_W // 2}" y="{y + NODE_H // 2 - 2}" '
-            f'text-anchor="middle" font-size="13" fill="#ffffff" '
+            f'text-anchor="middle" font-size="13" fill="{text_color}" '
             f'font-weight="600">{label}</text>'
         )
-        # Type subtitle inside the shape (no overlap with connectors)
         type_text = _escape_xml(n["type"])
         parts.append(
             f'<text x="{x + NODE_W // 2}" y="{y + NODE_H // 2 + 14}" '
-            f'text-anchor="middle" font-size="10" fill="#ffffff" '
-            f'font-weight="500" opacity="0.7">{type_text}</text>'
+            f'text-anchor="middle" font-size="10" fill="{subtitle_color}" '
+            f'font-weight="500" opacity="{subtitle_opacity}">{type_text}</text>'
         )
 
     parts.append("</svg>")

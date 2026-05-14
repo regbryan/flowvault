@@ -6,6 +6,7 @@ Salesforce Flow XML uses the namespace:
 All element lookups must include this namespace prefix.
 """
 import xml.etree.ElementTree as ET
+from defusedxml.ElementTree import parse as _safe_parse
 from pathlib import Path
 
 NS = "http://soap.sforce.com/2006/04/metadata"
@@ -32,7 +33,9 @@ def _bool(el, tag: str) -> bool:
 
 
 def parse_flow_xml(path: Path) -> dict:
-    tree = ET.parse(path)
+    # Use defusedxml: blocks XXE / billion-laughs / external entity expansion
+    # since flow XML can come from external Salesforce orgs via /retrieve.
+    tree = _safe_parse(path)
     root = tree.getroot()
 
     # --- Top-level metadata ---
