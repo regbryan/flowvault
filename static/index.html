@@ -5,241 +5,355 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>FlowVault</title>
 <style>
+  :root {
+    --bg-app:     #eef1f8;
+    --bg-surface: #ffffff;
+    --bg-soft:    #f6f8fc;
+    --bg-hover:   #f1f5f9;
+    --bg-active:  #e2e8f0;
+    --border:     #e6eaf2;
+    --border-soft:#eef1f7;
+    --text-1:     #0f172a;
+    --text-2:     #475569;
+    --text-3:     #94a3b8;
+    --accent:     #3b82f6;
+    --accent-2:   #2563eb;
+    --accent-bg:  #eff5ff;
+    --success:    #10b981;
+    --success-bg: #ecfdf5;
+    --danger:     #ef4444;
+    --danger-bg:  #fef2f2;
+    --shadow-sm:  0 1px 2px rgba(15, 23, 42, .04);
+    --shadow:     0 1px 3px rgba(15, 23, 42, .05), 0 6px 16px rgba(15, 23, 42, .04);
+    --shadow-lg:  0 4px 12px rgba(15, 23, 42, .06), 0 24px 48px rgba(15, 23, 42, .06);
+    --radius-card: 16px;
+    --radius-pill: 10px;
+    --radius-btn:  8px;
+    --font: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #f4f6f9; color: #1a1a2e; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font);
+    background: var(--bg-app);
+    color: var(--text-1);
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; text-align: left; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+
+  /* ── Layout ── */
+  .layout { display: flex; height: 100vh; padding: 18px; gap: 18px; }
+  .sidebar {
+    width: 240px; flex-shrink: 0;
+    background: var(--bg-surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    padding: 18px 14px;
+    display: flex; flex-direction: column;
+    overflow-y: auto;
+  }
+  .main {
+    flex: 1; display: flex; flex-direction: column;
+    background: var(--bg-surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
 
   /* ── Sidebar ── */
-  .layout { display: flex; height: 100vh; }
-  .sidebar {
-    width: 260px; background: #0b1f3a; color: #c8d8f0;
-    display: flex; flex-direction: column; flex-shrink: 0;
-  }
   .sidebar-logo {
-    padding: 20px 20px 16px;
-    font-size: 17px; font-weight: 700; color: #fff;
-    border-bottom: 1px solid #1e3a5f;
+    padding: 6px 10px 18px;
+    font-size: 16px; font-weight: 700; color: var(--text-1);
     display: flex; align-items: center; gap: 10px;
   }
   .sidebar-logo svg { flex-shrink: 0; }
-  .sidebar-section { padding: 14px 20px 6px; font-size: 10px; font-weight: 700;
-    letter-spacing: 1.2px; text-transform: uppercase; color: #5a7fa8; }
+  .sidebar-section {
+    padding: 18px 12px 8px; font-size: 11px; font-weight: 600;
+    letter-spacing: .6px; text-transform: uppercase; color: var(--text-3);
+  }
   .sidebar-item {
-    padding: 9px 20px; font-size: 13.5px; cursor: pointer;
-    display: flex; align-items: center; gap: 10px; border-radius: 6px; margin: 1px 8px;
-    transition: background .15s;
+    width: 100%;
+    padding: 9px 12px; font-size: 13.5px; color: var(--text-2);
+    display: flex; align-items: center; gap: 10px;
+    border-radius: var(--radius-pill); margin: 1px 0;
+    transition: background .12s, color .12s;
+    font-weight: 500;
   }
-  .sidebar-item:hover { background: #1e3a5f; color: #fff; }
-  .sidebar-item.active { background: #1565c0; color: #fff; }
+  .sidebar-item:hover { background: var(--bg-hover); color: var(--text-1); }
+  .sidebar-item.active { background: var(--bg-active); color: var(--text-1); font-weight: 600; }
   .sidebar-item .dot {
-    width: 8px; height: 8px; border-radius: 50%; background: #42a5f5; flex-shrink: 0;
+    width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0;
+    opacity: .65;
   }
+  .sidebar-item .dot { background: var(--text-3); }
+  .sidebar-item:hover .dot, .sidebar-item.active .dot { background: var(--text-2); }
+  .org-item { font-size: 12.5px; color: var(--text-3); padding: 7px 12px; }
 
-  /* ── Main ── */
-  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  /* ── Topbar ── */
   .topbar {
-    background: #fff; border-bottom: 1px solid #e0e6ef;
-    padding: 14px 28px; display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 26px;
+    border-bottom: 1px solid var(--border-soft);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
   }
-  .topbar h1 { font-size: 18px; font-weight: 700; }
-  .topbar-actions { display: flex; gap: 10px; }
+  .topbar h1 { font-size: 18px; font-weight: 700; color: var(--text-1); letter-spacing: -.01em; }
+
+  /* ── Buttons ── */
   .btn {
-    padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600;
-    cursor: pointer; border: none; transition: all .15s;
+    padding: 8px 14px; border-radius: var(--radius-btn);
+    font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background .12s, transform .04s, box-shadow .12s;
   }
-  .btn-primary { background: #1565c0; color: #fff; }
-  .btn-primary:hover { background: #0d47a1; }
-  .btn-secondary { background: #e8f0fe; color: #1565c0; border: 1px solid #c5d8fb; }
-  .btn-secondary:hover { background: #d0e4fd; }
-  .btn-success { background: #2e7d32; color: #fff; }
-  .btn-success:hover { background: #1b5e20; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--bg-active); color: var(--text-1); }
+  .btn-primary:hover:not(:disabled) { background: #cbd5e1; }
+  .btn-secondary { background: var(--bg-soft); color: var(--text-2); border: 1px solid var(--border); }
+  .btn-secondary:hover:not(:disabled) { background: var(--bg-hover); color: var(--text-1); }
+  .btn-success { background: var(--bg-active); color: var(--text-1); }
+  .btn-success:hover:not(:disabled) { background: #cbd5e1; }
 
   /* ── Content area ── */
   .content { flex: 1; display: flex; overflow: hidden; }
-
-  /* ── Flow list ── */
-  .flow-list { width: 320px; border-right: 1px solid #e0e6ef; background: #fff; overflow-y: auto; }
+  .flow-list {
+    width: 320px; border-right: 1px solid var(--border-soft);
+    background: var(--bg-surface); overflow-y: auto; display: flex; flex-direction: column;
+  }
   .flow-list-header {
-    padding: 16px 20px; border-bottom: 1px solid #e0e6ef;
+    padding: 18px 22px 6px;
     display: flex; align-items: center; justify-content: space-between;
   }
-  .flow-list-header span { font-size: 13px; font-weight: 600; color: #555; }
+  .flow-list-header span { font-size: 12px; font-weight: 600; color: var(--text-3); letter-spacing: .3px; }
+  .search-wrap { padding: 10px 18px 14px; }
   .search-box {
-    margin: 12px 16px; padding: 8px 12px; border-radius: 6px;
-    border: 1px solid #dde3ee; font-size: 13px; width: calc(100% - 32px);
-    outline: none; color: #333;
+    width: 100%;
+    padding: 9px 12px; border-radius: var(--radius-btn);
+    border: 1px solid var(--border); background: var(--bg-soft);
+    font-size: 13px; outline: none; color: var(--text-1);
+    transition: border-color .12s, background .12s;
   }
-  .search-box:focus { border-color: #1565c0; }
+  .search-box:focus { border-color: var(--accent); background: #fff; }
 
+  .flow-list-items { padding: 0 10px 14px; display: flex; flex-direction: column; gap: 4px; }
   .flow-card {
-    padding: 14px 16px; border-bottom: 1px solid #f0f3f8; cursor: pointer;
-    transition: background .12s; border-left: 3px solid transparent;
+    width: 100%;
+    padding: 11px 14px; border-radius: var(--radius-pill);
+    background: transparent; transition: background .12s;
+    display: flex; flex-direction: column; gap: 5px;
   }
-  .flow-card:hover { background: #f7f9ff; }
-  .flow-card.active { background: #eef4ff; border-left-color: #1565c0; }
-  .flow-card-name { font-size: 13.5px; font-weight: 600; color: #1a1a2e; margin-bottom: 3px; }
-  .flow-card-meta { font-size: 11.5px; color: #7a8aaa; display: flex; gap: 8px; flex-wrap: wrap; }
+  .flow-card:hover { background: var(--bg-hover); }
+  .flow-card.active { background: var(--bg-soft); box-shadow: inset 0 0 0 1px var(--border); }
+  .flow-card-name { font-size: 13.5px; font-weight: 600; color: var(--text-1); }
+  .flow-card-meta { font-size: 11.5px; color: var(--text-2); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .tag {
-    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 20px;
-    font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 600; letter-spacing: .2px;
   }
-  .tag-Lead { background: #e3f2fd; color: #1565c0; }
-  .tag-Case { background: #fce4ec; color: #c62828; }
-  .tag-Opportunity { background: #e8f5e9; color: #2e7d32; }
-  .tag-Account { background: #fff3e0; color: #e65100; }
-  .tag-Other { background: #f3e5f5; color: #6a1b9a; }
+  .tag, .tag-Lead, .tag-Opportunity, .tag-Case, .tag-Account, .tag-Other {
+    background: #f1f5f9; color: #475569;
+  }
 
-  /* ── Flow detail ── */
-  .flow-detail { flex: 1; overflow-y: auto; padding: 24px 28px; }
+  /* ── Detail ── */
+  .flow-detail { flex: 1; overflow-y: auto; padding: 22px 26px; background: var(--bg-soft); }
   .detail-header {
-    display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px;
+    display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px;
   }
-  .detail-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+  .detail-title { font-size: 20px; font-weight: 700; color: var(--text-1); letter-spacing: -.01em; }
   .detail-actions { display: flex; gap: 10px; flex-shrink: 0; }
 
-  /* ── Flow canvas ── */
-  .flow-canvas {
-    background: #fff; border: 1px solid #e0e6ef; border-radius: 10px;
-    padding: 28px; overflow: auto; margin-bottom: 20px;
+  /* ── Cards (bento) ── */
+  .card {
+    background: var(--bg-surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    padding: 22px 24px;
+    margin-bottom: 16px;
   }
-  .canvas-title { font-size: 12px; font-weight: 700; letter-spacing: .8px;
-    text-transform: uppercase; color: #7a8aaa; margin-bottom: 20px; }
+  .card-title {
+    font-size: 11px; font-weight: 700; letter-spacing: .8px;
+    text-transform: uppercase; color: var(--text-3); margin-bottom: 14px;
+  }
+
+  /* ── Diagram canvas ── */
   #flow-diagram { overflow-x: auto; }
+  #flow-diagram svg { display: block; max-width: 100%; }
 
-  /* ── Metadata panel ── */
+  /* ── Meta grid ── */
   .meta-panel {
-    background: #fff; border: 1px solid #e0e6ef; border-radius: 10px; padding: 20px;
-    display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
   }
-  .meta-item label { font-size: 11px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .8px; color: #7a8aaa; display: block; margin-bottom: 4px; }
-  .meta-item span { font-size: 13.5px; font-weight: 600; color: #1a1a2e; }
+  .meta-item label {
+    font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .7px; color: var(--text-3); display: block; margin-bottom: 5px;
+  }
+  .meta-item span { font-size: 14px; font-weight: 600; color: var(--text-1); }
 
-  /* ── Variables & Formulas ── */
-  .vars-panel {
-    background: #fff; border: 1px solid #e0e6ef; border-radius: 10px;
-    padding: 20px; margin-bottom: 20px;
-  }
-  .vars-panel h3 { font-size: 13px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .8px; color: #7a8aaa; margin-bottom: 14px; }
-  .vars-tabs { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 2px solid #e0e6ef; }
+  /* ── Vars / formulas / constants ── */
+  .vars-tabs { display: flex; gap: 4px; margin-bottom: 14px; }
   .vars-tab {
-    padding: 7px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-    color: #7a8aaa; border-bottom: 2px solid transparent; margin-bottom: -2px;
+    padding: 6px 12px; font-size: 12px; font-weight: 600;
+    color: var(--text-2); background: transparent; border-radius: var(--radius-btn);
+    transition: background .12s, color .12s;
   }
-  .vars-tab.active { color: #1565c0; border-bottom-color: #1565c0; }
+  .vars-tab:hover { background: var(--bg-hover); color: var(--text-1); }
+  .vars-tab.active { color: var(--accent); background: var(--accent-bg); }
   .vars-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
   .vars-table th {
-    text-align: left; padding: 7px 10px; background: #f7f9ff;
-    font-size: 11px; font-weight: 700; text-transform: uppercase;
-    letter-spacing: .7px; color: #7a8aaa; border-bottom: 1px solid #e0e6ef;
+    text-align: left; padding: 8px 10px;
+    font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .6px; color: var(--text-3);
+    border-bottom: 1px solid var(--border-soft);
   }
-  .vars-table td { padding: 8px 10px; border-bottom: 1px solid #f0f3f8; vertical-align: top; }
+  .vars-table td { padding: 10px; border-bottom: 1px solid var(--border-soft); vertical-align: top; color: var(--text-2); }
   .vars-table tr:last-child td { border-bottom: none; }
-  .var-name { font-family: 'Consolas', monospace; font-size: 12px; color: #1565c0; font-weight: 600; }
+  .var-name { font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 12px; color: var(--text-1); font-weight: 600; }
   .var-type {
-    display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 10.5px; font-weight: 700;
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 10.5px; font-weight: 600;
   }
-  .type-String, .type-text { background: #e3f2fd; color: #1565c0; }
-  .type-Number, .type-number { background: #e8f5e9; color: #2e7d32; }
-  .type-Boolean, .type-boolean { background: #fff3e0; color: #e65100; }
-  .type-SObject, .type-record { background: #f3e5f5; color: #6a1b9a; }
-  .type-collection { background: #fce4ec; color: #c62828; }
+  .type-String, .type-text     { background: #dbeafe; color: #1d4ed8; }
+  .type-Number, .type-number   { background: #d1fae5; color: #047857; }
+  .type-Boolean, .type-boolean { background: #fef3c7; color: #b45309; }
+  .type-SObject, .type-record  { background: #f3e8ff; color: #7e22ce; }
+  .type-collection             { background: #fee2e2; color: #b91c1c; }
   .formula-code {
-    font-family: 'Consolas', monospace; font-size: 11.5px;
-    background: #f4f6f9; padding: 6px 10px; border-radius: 5px;
-    color: #1a1a2e; border-left: 3px solid #1565c0; white-space: pre-wrap;
+    font-family: 'JetBrains Mono', 'SF Mono', Consolas, monospace; font-size: 11.5px;
+    background: var(--bg-soft); padding: 8px 12px; border-radius: 6px;
+    color: var(--text-1); border-left: 3px solid var(--accent); white-space: pre-wrap;
   }
-  .var-desc { color: #7a8aaa; font-size: 11.5px; margin-top: 2px; }
+  .var-desc { color: var(--text-3); font-size: 11.5px; }
   .tab-content { display: none; }
   .tab-content.active { display: block; }
 
   /* ── Deploy panel ── */
   .deploy-panel {
-    background: #eef4ff; border: 1px solid #c5d8fb; border-radius: 10px;
-    padding: 20px; margin-top: 20px;
+    background: linear-gradient(180deg, #f5f9ff 0%, #ffffff 100%);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    padding: 20px 24px;
+    margin-top: 4px;
   }
-  .deploy-panel h3 { font-size: 14px; font-weight: 700; margin-bottom: 14px; color: #1565c0; }
-  .deploy-row { display: flex; gap: 12px; align-items: center; }
+  .deploy-panel h3 {
+    font-size: 13px; font-weight: 700; margin-bottom: 14px; color: var(--text-1);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .deploy-row { display: flex; gap: 10px; align-items: center; }
   .org-select {
-    flex: 1; padding: 9px 12px; border-radius: 6px; border: 1px solid #c5d8fb;
-    font-size: 13px; background: #fff; outline: none; color: #1a1a2e;
+    flex: 1; padding: 9px 12px; border-radius: var(--radius-btn);
+    border: 1px solid var(--border); font-size: 13px;
+    background: #fff; outline: none; color: var(--text-1);
+    transition: border-color .12s;
   }
+  .org-select:focus { border-color: var(--accent); }
   .deploy-status {
-    font-size: 12px; color: #555; font-weight: 600; display: flex; align-items: center; gap: 6px;
-    margin-top: 10px; min-height: 20px;
+    font-size: 12px; color: var(--text-2); font-weight: 500;
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 12px; min-height: 18px;
   }
-  .deploy-status.success { color: #2e7d32; }
-  .deploy-status.error { color: #c62828; }
+  .deploy-status.success { color: #047857; }
+  .deploy-status.error   { color: #b91c1c; }
 
-  /* ── Empty states ── */
-  .empty-state { padding: 40px; text-align: center; color: #7a8aaa; font-size: 13px; }
-  .placeholder { color: #7a8aaa; font-size: 14px; text-align: center; padding: 80px 40px; }
+  /* ── Empty / loading ── */
+  .empty-state { padding: 40px 20px; text-align: center; color: var(--text-3); font-size: 13px; }
+  .placeholder { color: var(--text-3); font-size: 14px; text-align: center; padding: 80px 40px; }
+
+  /* ── Footer refresh ── */
+  .sidebar-footer {
+    margin-top: auto; padding-top: 14px; border-top: 1px solid var(--border-soft);
+  }
+
+  /* ── Spinner ── */
+  .spinner {
+    display: inline-block; width: 12px; height: 12px;
+    border: 2px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin .7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
 <div class="layout">
 
-  <!-- Sidebar -->
-  <div class="sidebar">
+  <nav class="sidebar" aria-label="Primary">
     <div class="sidebar-logo">
-      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-        <rect width="22" height="22" rx="5" fill="#1565c0"/>
-        <path d="M6 16V10l5-4 5 4v6H14v-4h-4v4H6z" fill="#fff"/>
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+        <rect width="22" height="22" rx="6" fill="#e2e8f0"/>
+        <path d="M6 16V10l5-4 5 4v6H14v-4h-4v4H6z" fill="#475569"/>
       </svg>
       FlowVault
     </div>
 
     <div class="sidebar-section">Library</div>
-    <div class="sidebar-item active" data-category="All">
-      <div class="dot"></div> All Flows
-    </div>
-    <div class="sidebar-item" data-category="Lead">
-      <div class="dot" style="background:#ef5350"></div> Lead
-    </div>
-    <div class="sidebar-item" data-category="Opportunity">
-      <div class="dot" style="background:#66bb6a"></div> Opportunity
-    </div>
-    <div class="sidebar-item" data-category="Case">
-      <div class="dot" style="background:#ffa726"></div> Case
-    </div>
-    <div class="sidebar-item" data-category="Account">
-      <div class="dot" style="background:#ab47bc"></div> Account
-    </div>
-    <div class="sidebar-item" data-category="Other">
-      <div class="dot" style="background:#78909c"></div> Other
-    </div>
+    <button type="button" class="sidebar-item active" data-category="All">
+      <span class="dot" aria-hidden="true"></span> All Flows
+    </button>
+    <button type="button" class="sidebar-item" data-category="Lead">
+      <span class="dot" aria-hidden="true"></span> Lead
+    </button>
+    <button type="button" class="sidebar-item" data-category="Opportunity">
+      <span class="dot" aria-hidden="true"></span> Opportunity
+    </button>
+    <button type="button" class="sidebar-item" data-category="Case">
+      <span class="dot" aria-hidden="true"></span> Case
+    </button>
+    <button type="button" class="sidebar-item" data-category="Account">
+      <span class="dot" aria-hidden="true"></span> Account
+    </button>
+    <button type="button" class="sidebar-item" data-category="Other">
+      <span class="dot" aria-hidden="true"></span> Other
+    </button>
+
+    <div class="sidebar-section">Roundtrip</div>
+    <button type="button" class="sidebar-item" data-view="retrieved">
+      <span class="dot" aria-hidden="true"></span> Retrieved Flows
+    </button>
+    <button type="button" class="sidebar-item" data-view="retrieve-form">
+      <span class="dot" aria-hidden="true"></span> Retrieve from Org
+    </button>
 
     <div class="sidebar-section">Connected Orgs</div>
-    <div id="org-list"><div class="sidebar-item" style="color:#5a7fa8;font-size:12px">Loading orgs…</div></div>
+    <div id="org-list"><div class="org-item">Loading orgs…</div></div>
 
-    <div style="flex:1"></div>
-    <div class="sidebar-item" id="refresh-btn" style="margin-bottom:12px;">⟳ Refresh Library</div>
-  </div>
+    <div class="sidebar-footer">
+      <button type="button" class="sidebar-item" id="refresh-btn">Refresh Library</button>
+    </div>
+  </nav>
 
-  <!-- Main -->
-  <div class="main">
+  <main class="main" aria-label="Flow workspace">
     <div class="topbar">
-      <h1>Flow Library</h1>
+      <h1 id="topbar-title" aria-live="polite">Flow Library</h1>
     </div>
 
     <div class="content">
 
-      <!-- Flow list -->
-      <div class="flow-list">
+      <section class="flow-list" aria-label="Flow list">
         <div class="flow-list-header">
           <span id="flow-count">0 flows</span>
         </div>
-        <input class="search-box" id="search" placeholder="🔍  Search flows…" />
-        <div id="flow-list-items"><div class="empty-state">Loading…</div></div>
-      </div>
+        <div class="search-wrap">
+          <label for="search" class="visually-hidden">Search flows</label>
+          <input id="search" class="search-box" placeholder="Search flows…" />
+        </div>
+        <div id="flow-list-items" class="flow-list-items">
+          <div class="empty-state">Loading…</div>
+        </div>
+      </section>
 
-      <!-- Flow detail -->
-      <div class="flow-detail" id="flow-detail">
+      <section class="flow-detail" id="flow-detail" aria-label="Flow detail">
         <div class="placeholder">Select a flow from the list to view details.</div>
-      </div>
+      </section>
 
     </div>
-  </div>
+  </main>
+
 </div>
 
 <script>
@@ -248,6 +362,8 @@ let selectedCategory = 'All';
 let activeFlowId = null;
 let activeCategory = null;
 let pollInterval = null;
+let currentView = 'library'; // 'library' | 'retrieved' | 'retrieve-form'
+let retrievePollInterval = null;
 
 // ── Data loading ──────────────────────────────────────────────
 
@@ -268,21 +384,20 @@ async function loadOrgs() {
     const orgs = await res.json();
     const listEl = document.getElementById('org-list');
     if (orgs.length === 0) {
-      listEl.innerHTML = '<div class="sidebar-item" style="color:#5a7fa8;font-size:12px">No orgs connected</div>';
+      listEl.innerHTML = '<div class="org-item">No orgs connected</div>';
     } else {
       listEl.innerHTML = orgs.map(o =>
-        `<div class="sidebar-item">📦 ${o.alias}</div>`
+        `<div class="org-item">${escHtml(o.alias)}</div>`
       ).join('');
     }
-    // Populate deploy dropdown
     const select = document.getElementById('deploy-org-select');
     if (select) {
       select.innerHTML = '<option value="">Select target org…</option>' +
-        orgs.map(o => `<option value="${o.alias}">${o.alias} — ${o.username}</option>`).join('');
+        orgs.map(o => `<option value="${escHtml(o.alias)}">${escHtml(o.alias)} — ${escHtml(o.username)}</option>`).join('');
     }
   } catch (e) {
     document.getElementById('org-list').innerHTML =
-      '<div class="sidebar-item" style="color:#5a7fa8;font-size:12px">Could not load orgs</div>';
+      '<div class="org-item">Could not load orgs</div>';
   }
 }
 
@@ -300,15 +415,18 @@ function renderFlowList() {
   }
 
   document.getElementById('flow-list-items').innerHTML = filtered.map(f => `
-    <div class="flow-card ${f.flow_id === activeFlowId && f.category === activeCategory ? 'active' : ''}"
-         onclick="selectFlow('${f.category}', '${f.flow_id}')">
+    <button type="button" class="flow-card ${f.flow_id === activeFlowId && f.category === activeCategory ? 'active' : ''}"
+         data-category="${escHtml(f.category)}" data-flow-id="${escHtml(f.flow_id)}">
       <div class="flow-card-name">${escHtml(f.label)}</div>
       <div class="flow-card-meta">
-        <span class="tag tag-${f.category}">${escHtml(f.category)}</span>
+        <span class="tag tag-${escHtml(f.category)}">${escHtml(f.category)}</span>
         <span>${escHtml(f.process_type || '')}</span>
       </div>
-    </div>
+    </button>
   `).join('');
+  document.querySelectorAll('#flow-list-items .flow-card').forEach(el => {
+    el.addEventListener('click', () => selectFlow(el.dataset.category, el.dataset.flowId));
+  });
 }
 
 // ── Flow detail ───────────────────────────────────────────────
@@ -334,7 +452,6 @@ async function selectFlow(category, flowId) {
 
   document.getElementById('flow-detail').innerHTML = buildDetailHTML(flow);
 
-  // Wire up tab switching
   document.querySelectorAll('.vars-tab').forEach(tab => {
     tab.addEventListener('click', () => {
       document.querySelectorAll('.vars-tab').forEach(t => t.classList.remove('active'));
@@ -344,40 +461,37 @@ async function selectFlow(category, flowId) {
     });
   });
 
-  // Wire deploy button
   document.getElementById('deploy-btn').addEventListener('click', () => deployFlow(category, flowId));
-
-  // Wire export button
   document.getElementById('export-btn').addEventListener('click', () => {
     window.open(`/flows/${category}/${flowId}/xml`);
   });
 
-  // Reload orgs into the new deploy select
   loadOrgs();
 }
 
-function buildDetailHTML(flow) {
+function buildDetailHTML(flow, opts = {}) {
+  const isRetrieved = opts.mode === 'retrieved';
   const varRows = (flow.variables || []).map(v => `
     <tr>
       <td><span class="var-name">${escHtml(v.name)}</span></td>
       <td><span class="var-type type-${escHtml(v.data_type)}">${escHtml(v.data_type)}</span></td>
       <td>${[v.is_input ? 'Input' : '', v.is_output ? 'Output' : ''].filter(Boolean).join(' / ') || '—'}</td>
       <td><div class="var-desc">${escHtml(v.description || '')}</div></td>
-    </tr>`).join('') || '<tr><td colspan="4" style="color:#7a8aaa">None</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="4" style="color:var(--text-3)">None</td></tr>';
 
   const fmlRows = (flow.formulas || []).map(f => `
     <tr>
       <td><span class="var-name">${escHtml(f.name)}</span></td>
       <td><span class="var-type type-${escHtml(f.data_type)}">${escHtml(f.data_type)}</span></td>
       <td><div class="formula-code">${escHtml(f.expression)}</div></td>
-    </tr>`).join('') || '<tr><td colspan="3" style="color:#7a8aaa">None</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="3" style="color:var(--text-3)">None</td></tr>';
 
   const constRows = (flow.constants || []).map(c => `
     <tr>
       <td><span class="var-name">${escHtml(c.name)}</span></td>
       <td><span class="var-type type-${escHtml(c.data_type)}">${escHtml(c.data_type)}</span></td>
       <td>${escHtml(c.value)}</td>
-    </tr>`).join('') || '<tr><td colspan="3" style="color:#7a8aaa">None</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="3" style="color:var(--text-3)">None</td></tr>';
 
   return `
     <div class="detail-header">
@@ -385,47 +499,50 @@ function buildDetailHTML(flow) {
         <div class="detail-title">${escHtml(flow.label)}</div>
       </div>
       <div class="detail-actions">
-        <button class="btn btn-secondary" id="export-btn">⬇ Export XML</button>
+        <button type="button" class="btn btn-secondary" id="export-btn">Export XML</button>
       </div>
     </div>
 
-    <div class="flow-canvas">
-      <div class="canvas-title">Flow Diagram</div>
+    <div class="card">
+      <div class="card-title">Flow Diagram</div>
       <div id="flow-diagram">${flow.svg || ''}</div>
     </div>
 
-    <div class="meta-panel">
-      <div class="meta-item"><label>Type</label><span>${escHtml(flow.process_type || '—')}</span></div>
-      <div class="meta-item"><label>Object</label><span>${escHtml(flow.trigger_object || '—')}</span></div>
-      <div class="meta-item"><label>Trigger</label><span>${escHtml(flow.trigger_type || '—')}</span></div>
-      <div class="meta-item"><label>API Version</label><span>${escHtml(flow.api_version || '—')}</span></div>
-      <div class="meta-item"><label>API Name</label><span>${escHtml(flow.flow_id || '—')}</span></div>
-      <div class="meta-item"><label>Category</label><span>${escHtml(flow.category || '—')}</span></div>
+    <div class="card">
+      <div class="card-title">Metadata</div>
+      <div class="meta-panel">
+        <div class="meta-item"><label>Type</label><span>${escHtml(flow.process_type || '—')}</span></div>
+        <div class="meta-item"><label>Object</label><span>${escHtml(flow.trigger_object || '—')}</span></div>
+        <div class="meta-item"><label>Trigger</label><span>${escHtml(flow.trigger_type || '—')}</span></div>
+        <div class="meta-item"><label>API Version</label><span>${escHtml(flow.api_version || '—')}</span></div>
+        <div class="meta-item"><label>API Name</label><span>${escHtml(flow.flow_id || flow.flow_api_name || '—')}</span></div>
+        <div class="meta-item"><label>${isRetrieved ? 'Source' : 'Category'}</label><span>${isRetrieved ? 'Retrieved' : escHtml(flow.category || '—')}</span></div>
+      </div>
     </div>
 
-    <div class="vars-panel">
-      <h3>Variables &amp; Formulas</h3>
-      <div class="vars-tabs">
-        <div class="vars-tab active" data-tab="vars">Variables</div>
-        <div class="vars-tab" data-tab="formulas">Formulas</div>
-        <div class="vars-tab" data-tab="constants">Constants</div>
+    <div class="card">
+      <div class="card-title">Variables &amp; Formulas</div>
+      <div class="vars-tabs" role="tablist">
+        <button type="button" class="vars-tab active" data-tab="vars" role="tab">Variables</button>
+        <button type="button" class="vars-tab" data-tab="formulas" role="tab">Formulas</button>
+        <button type="button" class="vars-tab" data-tab="constants" role="tab">Constants</button>
       </div>
 
-      <div id="tab-vars" class="tab-content active">
+      <div id="tab-vars" class="tab-content active" role="tabpanel">
         <table class="vars-table">
           <thead><tr><th>Name</th><th>Type</th><th>Input/Output</th><th>Description</th></tr></thead>
           <tbody>${varRows}</tbody>
         </table>
       </div>
 
-      <div id="tab-formulas" class="tab-content">
+      <div id="tab-formulas" class="tab-content" role="tabpanel">
         <table class="vars-table">
           <thead><tr><th>Name</th><th>Return Type</th><th>Expression</th></tr></thead>
           <tbody>${fmlRows}</tbody>
         </table>
       </div>
 
-      <div id="tab-constants" class="tab-content">
+      <div id="tab-constants" class="tab-content" role="tabpanel">
         <table class="vars-table">
           <thead><tr><th>Name</th><th>Type</th><th>Value</th></tr></thead>
           <tbody>${constRows}</tbody>
@@ -434,12 +551,13 @@ function buildDetailHTML(flow) {
     </div>
 
     <div class="deploy-panel">
-      <h3>🚀 Deploy to Org</h3>
+      <h3>Deploy to Org</h3>
       <div class="deploy-row">
+        <label for="deploy-org-select" class="visually-hidden">Target org</label>
         <select class="org-select" id="deploy-org-select">
           <option value="">Loading orgs…</option>
         </select>
-        <button class="btn btn-success" id="deploy-btn">Deploy Flow →</button>
+        <button type="button" class="btn btn-success" id="deploy-btn">Deploy Flow</button>
       </div>
       <div class="deploy-status" id="deploy-status"></div>
     </div>
@@ -458,7 +576,7 @@ async function deployFlow(category, flowId) {
   }
 
   if (pollInterval) clearInterval(pollInterval);
-  statusEl.textContent = 'Deploying…';
+  statusEl.innerHTML = '<span class="spinner" aria-hidden="true"></span> Deploying…';
   statusEl.className = 'deploy-status';
   document.getElementById('deploy-btn').disabled = true;
 
@@ -484,7 +602,7 @@ async function deployFlow(category, flowId) {
       const job = await poll.json();
       if (job.status === 'success') {
         clearInterval(pollInterval);
-        statusEl.textContent = `✓ Deployed successfully to ${orgAlias}`;
+        statusEl.textContent = `Deployed successfully to ${orgAlias}`;
         statusEl.className = 'deploy-status success';
         document.getElementById('deploy-btn').disabled = false;
       } else if (job.status === 'error') {
@@ -502,6 +620,244 @@ async function deployFlow(category, flowId) {
   }, 2000);
 }
 
+// ── Roundtrip: Retrieved flows ────────────────────────────────
+
+async function loadRetrieved() {
+  document.getElementById('topbar-title').textContent = 'Retrieved Flows';
+  document.getElementById('flow-detail').innerHTML =
+    '<div class="placeholder">Select a retrieved flow to view details.</div>';
+  let flows = [];
+  try {
+    const res = await fetch('/retrieved');
+    flows = await res.json();
+  } catch (e) {}
+  document.getElementById('flow-count').textContent =
+    `${flows.length} retrieved`;
+  const listEl = document.getElementById('flow-list-items');
+  if (flows.length === 0) {
+    listEl.innerHTML =
+      '<div class="empty-state">No flows retrieved yet.<br>Use "Retrieve from Org".</div>';
+    return;
+  }
+  listEl.innerHTML = flows.map(f => `
+    <button type="button" class="flow-card" data-retrieved-name="${escHtml(f.flow_api_name)}">
+      <div class="flow-card-name">${escHtml(f.flow_api_name)}</div>
+      <div class="flow-card-meta">
+        <span class="tag" style="background:#cffafe;color:#0e7490">Retrieved</span>
+        <span>${(f.size / 1024).toFixed(1)} KB</span>
+      </div>
+    </button>
+  `).join('');
+  listEl.querySelectorAll('[data-retrieved-name]').forEach(el => {
+    el.addEventListener('click', () => selectRetrieved(el.dataset.retrievedName));
+  });
+}
+
+async function selectRetrieved(flowApiName) {
+  document.getElementById('flow-detail').innerHTML =
+    '<div class="placeholder">Loading…</div>';
+  let flow;
+  try {
+    const res = await fetch(`/retrieved/${flowApiName}`);
+    if (!res.ok) throw new Error('Not found');
+    flow = await res.json();
+    flow.flow_api_name = flowApiName;
+    flow.label = flow.label || flowApiName;
+  } catch (e) {
+    document.getElementById('flow-detail').innerHTML =
+      '<div class="placeholder">Failed to load retrieved flow.</div>';
+    return;
+  }
+  document.getElementById('flow-detail').innerHTML =
+    buildDetailHTML(flow, { mode: 'retrieved' });
+
+  document.querySelectorAll('.vars-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.vars-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  document.getElementById('deploy-btn').addEventListener('click', () => deployRetrieved(flowApiName));
+  document.getElementById('export-btn').addEventListener('click', () => {
+    window.open(`/retrieved/${flowApiName}/xml`);
+  });
+  loadOrgs();
+}
+
+async function deployRetrieved(flowApiName) {
+  const orgAlias = document.getElementById('deploy-org-select').value;
+  const statusEl = document.getElementById('deploy-status');
+  if (!orgAlias) {
+    statusEl.textContent = 'Please select a target org.';
+    statusEl.className = 'deploy-status error';
+    return;
+  }
+  if (pollInterval) clearInterval(pollInterval);
+  statusEl.innerHTML = '<span class="spinner" aria-hidden="true"></span> Deploying…';
+  statusEl.className = 'deploy-status';
+  document.getElementById('deploy-btn').disabled = true;
+
+  let jobId;
+  try {
+    const res = await fetch(`/retrieved/${flowApiName}/deploy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ org_alias: orgAlias }),
+    });
+    const data = await res.json();
+    jobId = data.job_id;
+  } catch (e) {
+    statusEl.textContent = 'Deploy request failed: ' + e.message;
+    statusEl.className = 'deploy-status error';
+    document.getElementById('deploy-btn').disabled = false;
+    return;
+  }
+
+  pollInterval = setInterval(async () => {
+    try {
+      const poll = await fetch(`/deploy/${jobId}`);
+      const job = await poll.json();
+      if (job.status === 'success') {
+        clearInterval(pollInterval);
+        statusEl.textContent = `Deployed successfully to ${orgAlias}`;
+        statusEl.className = 'deploy-status success';
+        document.getElementById('deploy-btn').disabled = false;
+      } else if (job.status === 'error') {
+        clearInterval(pollInterval);
+        statusEl.textContent = 'Deploy failed: ' + (job.error || 'unknown error');
+        statusEl.className = 'deploy-status error';
+        document.getElementById('deploy-btn').disabled = false;
+      }
+    } catch (e) {
+      clearInterval(pollInterval);
+      statusEl.textContent = 'Poll error: ' + e.message;
+      statusEl.className = 'deploy-status error';
+      document.getElementById('deploy-btn').disabled = false;
+    }
+  }, 2000);
+}
+
+// ── Roundtrip: Retrieve form ──────────────────────────────────
+
+async function showRetrieveForm() {
+  document.getElementById('topbar-title').textContent = 'Retrieve from Org';
+  document.getElementById('flow-count').textContent = 'New retrieve';
+  document.getElementById('flow-list-items').innerHTML =
+    '<div class="empty-state">Fill the form to pull a flow from a connected org.</div>';
+
+  let orgs = [];
+  try { orgs = await (await fetch('/orgs')).json(); } catch (e) {}
+  const orgOptions = orgs.length
+    ? orgs.map(o => `<option value="${escHtml(o.alias)}">${escHtml(o.alias)} — ${escHtml(o.username)}</option>`).join('')
+    : '<option value="">No orgs connected — run `sf org login web`</option>';
+
+  document.getElementById('flow-detail').innerHTML = `
+    <div class="detail-header">
+      <div><div class="detail-title">Retrieve a Flow</div></div>
+    </div>
+    <div class="deploy-panel">
+      <h3>Pull flow from org</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <label for="retrieve-api-name" class="visually-hidden">Flow API name</label>
+        <input id="retrieve-api-name" class="org-select"
+               placeholder="Flow API name (e.g. Lead_Assignment)" />
+        <label for="retrieve-org-select" class="visually-hidden">Source org</label>
+        <select class="org-select" id="retrieve-org-select">${orgOptions}</select>
+        <button type="button" class="btn btn-primary" id="retrieve-btn" ${orgs.length ? '' : 'disabled'}>Retrieve</button>
+      </div>
+      <div class="deploy-status" id="retrieve-status"></div>
+    </div>
+  `;
+  document.getElementById('retrieve-btn').addEventListener('click', submitRetrieve);
+}
+
+async function submitRetrieve() {
+  const apiName = document.getElementById('retrieve-api-name').value.trim();
+  const orgAlias = document.getElementById('retrieve-org-select').value;
+  const statusEl = document.getElementById('retrieve-status');
+  if (!apiName) {
+    statusEl.textContent = 'Flow API name is required.';
+    statusEl.className = 'deploy-status error';
+    return;
+  }
+  if (!orgAlias) {
+    statusEl.textContent = 'Select a target org.';
+    statusEl.className = 'deploy-status error';
+    return;
+  }
+  if (retrievePollInterval) clearInterval(retrievePollInterval);
+  statusEl.innerHTML = `<span class="spinner" aria-hidden="true"></span> Retrieving ${escHtml(apiName)} from ${escHtml(orgAlias)}…`;
+  statusEl.className = 'deploy-status';
+  document.getElementById('retrieve-btn').disabled = true;
+
+  let jobId;
+  try {
+    const res = await fetch('/retrieve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ flow_api_name: apiName, org_alias: orgAlias }),
+    });
+    jobId = (await res.json()).job_id;
+  } catch (e) {
+    statusEl.textContent = 'Retrieve request failed: ' + e.message;
+    statusEl.className = 'deploy-status error';
+    document.getElementById('retrieve-btn').disabled = false;
+    return;
+  }
+
+  retrievePollInterval = setInterval(async () => {
+    try {
+      const job = await (await fetch(`/retrieve/${jobId}`)).json();
+      if (job.status === 'success') {
+        clearInterval(retrievePollInterval);
+        statusEl.textContent = `Retrieved ${apiName}. Switching to Retrieved Flows…`;
+        statusEl.className = 'deploy-status success';
+        setTimeout(() => switchView('retrieved'), 800);
+      } else if (job.status === 'error') {
+        clearInterval(retrievePollInterval);
+        statusEl.textContent = 'Retrieve failed: ' + (job.error || 'unknown error');
+        statusEl.className = 'deploy-status error';
+        document.getElementById('retrieve-btn').disabled = false;
+      }
+    } catch (e) {
+      clearInterval(retrievePollInterval);
+      statusEl.textContent = 'Poll error: ' + e.message;
+      statusEl.className = 'deploy-status error';
+      document.getElementById('retrieve-btn').disabled = false;
+    }
+  }, 2000);
+}
+
+// ── View routing ──────────────────────────────────────────────
+
+function switchView(view, category) {
+  currentView = view;
+  if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+  if (retrievePollInterval) { clearInterval(retrievePollInterval); retrievePollInterval = null; }
+  document.querySelectorAll('.sidebar-item[data-category], .sidebar-item[data-view]')
+    .forEach(i => i.classList.remove('active'));
+  const searchWrap = document.querySelector('.search-wrap');
+  if (view === 'library') {
+    selectedCategory = category || 'All';
+    const sel = document.querySelector(`.sidebar-item[data-category="${selectedCategory}"]`);
+    if (sel) sel.classList.add('active');
+    document.getElementById('topbar-title').textContent = 'Flow Library';
+    if (searchWrap) searchWrap.style.display = '';
+    loadFlows(selectedCategory);
+  } else if (view === 'retrieved') {
+    document.querySelector('.sidebar-item[data-view="retrieved"]').classList.add('active');
+    if (searchWrap) searchWrap.style.display = 'none';
+    loadRetrieved();
+  } else if (view === 'retrieve-form') {
+    document.querySelector('.sidebar-item[data-view="retrieve-form"]').classList.add('active');
+    if (searchWrap) searchWrap.style.display = 'none';
+    showRetrieveForm();
+  }
+}
+
 // ── Utility ───────────────────────────────────────────────────
 
 function escHtml(str) {
@@ -517,21 +873,22 @@ function escHtml(str) {
 document.getElementById('search').addEventListener('input', renderFlowList);
 
 document.querySelectorAll('.sidebar-item[data-category]').forEach(el => {
-  el.addEventListener('click', () => {
-    document.querySelectorAll('.sidebar-item[data-category]').forEach(i => i.classList.remove('active'));
-    el.classList.add('active');
-    selectedCategory = el.dataset.category;
-    loadFlows(selectedCategory);
-  });
+  el.addEventListener('click', () => switchView('library', el.dataset.category));
+});
+
+document.querySelectorAll('.sidebar-item[data-view]').forEach(el => {
+  el.addEventListener('click', () => switchView(el.dataset.view));
 });
 
 document.getElementById('refresh-btn').addEventListener('click', async () => {
-  document.getElementById('refresh-btn').textContent = '⟳ Refreshing…';
+  const btn = document.getElementById('refresh-btn');
+  const orig = btn.textContent;
+  btn.textContent = 'Refreshing…';
   try {
     await fetch('/refresh', { method: 'POST' });
   } catch (e) {}
   await loadFlows(selectedCategory);
-  document.getElementById('refresh-btn').textContent = '⟳ Refresh Library';
+  btn.textContent = orig;
 });
 
 // ── Init ──────────────────────────────────────────────────────
