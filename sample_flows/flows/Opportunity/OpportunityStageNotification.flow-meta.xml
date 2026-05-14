@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>59.0</apiVersion>
+    <label>Opportunity Stage Notification</label>
+    <processType>AutoLaunchedFlow</processType>
+    <start>
+        <locationX>50</locationX>
+        <locationY>50</locationY>
+        <object>Opportunity</object>
+        <triggerType>RecordAfterSave</triggerType>
+        <connector>
+            <targetReference>CheckStage</targetReference>
+        </connector>
+    </start>
+    <decisions>
+        <name>CheckStage</name>
+        <label>Check Stage</label>
+        <locationX>250</locationX>
+        <locationY>50</locationY>
+        <defaultConnectorLabel>Default</defaultConnectorLabel>
+        <rules>
+            <name>IsClosedWon</name>
+            <conditionLogic>and</conditionLogic>
+            <connector>
+                <targetReference>NotifyOwner</targetReference>
+            </connector>
+            <label>Closed Won</label>
+        </rules>
+    </decisions>
+    <actionCalls>
+        <name>NotifyOwner</name>
+        <label>Notify Owner</label>
+        <locationX>450</locationX>
+        <locationY>50</locationY>
+        <actionName>chatterPost</actionName>
+        <actionType>chatterPost</actionType>
+    </actionCalls>
+    <variables>
+        <name>vOpportunityId</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+        <description>The Opportunity record Id</description>
+    </variables>
+</Flow>

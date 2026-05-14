@@ -31,8 +31,16 @@ sf org login web --alias client-acme
 Optional env vars (all have defaults):
 ```
 FLOWVAULT_REPO_URL    GitHub URL of your flow library
-FLOWVAULT_REPO_PATH   Local clone path (skips clone if set to existing dir)
+FLOWVAULT_REPO_PATH   Local library path (skips clone if it already exists and is non-empty)
 ```
+
+**Local-only mode (no GitHub remote required):** Point `FLOWVAULT_REPO_PATH` at any directory laid out as `flows/<Category>/<FlowName>.flow-meta.xml` and FlowVault will serve from it directly — no clone, no remote. Useful for demos, local development, or air-gapped use:
+
+```bash
+FLOWVAULT_REPO_PATH=./sample_flows uvicorn main:app --reload --port 8000
+```
+
+`/refresh` will return an error in this mode (no remote to pull from); everything else works.
 
 ### 3. Install dependencies
 

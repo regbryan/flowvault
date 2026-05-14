@@ -209,6 +209,14 @@
       <div class="dot" style="background:#78909c"></div> Other
     </div>
 
+    <div class="sidebar-section">Roundtrip</div>
+    <div class="sidebar-item" data-view="retrieved">
+      <div class="dot" style="background:#26c6da"></div> Retrieved Flows
+    </div>
+    <div class="sidebar-item" data-view="retrieve-form">
+      <div class="dot" style="background:#ffca28"></div> + Retrieve from Org
+    </div>
+
     <div class="sidebar-section">Connected Orgs</div>
     <div id="org-list"><div class="sidebar-item" style="color:#5a7fa8;font-size:12px">Loading orgs…</div></div>
 
@@ -219,7 +227,7 @@
   <!-- Main -->
   <div class="main">
     <div class="topbar">
-      <h1>Flow Library</h1>
+      <h1 id="topbar-title">Flow Library</h1>
     </div>
 
     <div class="content">
@@ -248,6 +256,8 @@ let selectedCategory = 'All';
 let activeFlowId = null;
 let activeCategory = null;
 let pollInterval = null;
+let currentView = 'library'; // 'library' | 'retrieved' | 'retrieve-form'
+let retrievePollInterval = null;
 
 // ── Data loading ──────────────────────────────────────────────
 
@@ -356,7 +366,8 @@ async function selectFlow(category, flowId) {
   loadOrgs();
 }
 
-function buildDetailHTML(flow) {
+function buildDetailHTML(flow, opts = {}) {
+  const isRetrieved = opts.mode === 'retrieved';
   const varRows = (flow.variables || []).map(v => `
     <tr>
       <td><span class="var-name">${escHtml(v.name)}</span></td>
@@ -399,8 +410,8 @@ function buildDetailHTML(flow) {
       <div class="meta-item"><label>Object</label><span>${escHtml(flow.trigger_object || '—')}</span></div>
       <div class="meta-item"><label>Trigger</label><span>${escHtml(flow.trigger_type || '—')}</span></div>
       <div class="meta-item"><label>API Version</label><span>${escHtml(flow.api_version || '—')}</span></div>
-      <div class="meta-item"><label>API Name</label><span>${escHtml(flow.flow_id || '—')}</span></div>
-      <div class="meta-item"><label>Category</label><span>${escHtml(flow.category || '—')}</span></div>
+      <div class="meta-item"><label>API Name</label><span>${escHtml(flow.flow_id || flow.flow_api_name || '—')}</span></div>
+      <div class="meta-item"><label>${isRetrieved ? 'Source' : 'Category'}</label><span>${isRetrieved ? 'Retrieved' : escHtml(flow.category || '—')}</span></div>
     </div>
 
     <div class="vars-panel">
@@ -502,6 +513,236 @@ async function deployFlow(category, flowId) {
   }, 2000);
 }
 
+// ── Roundtrip: Retrieved flows ────────────────────────────────
+
+async function loadRetrieved() {
+  document.getElementById('topbar-title').textContent = 'Retrieved Flows';
+  document.getElementById('flow-detail').innerHTML =
+    '<div class="placeholder">Select a retrieved flow to view details.</div>';
+  let flows = [];
+  try {
+    const res = await fetch('/retrieved');
+    flows = await res.json();
+  } catch (e) {}
+  document.getElementById('flow-count').textContent =
+    `${flows.length} retrieved`;
+  const listEl = document.getElementById('flow-list-items');
+  if (flows.length === 0) {
+    listEl.innerHTML =
+      '<div class="empty-state">No flows retrieved yet. Use "+ Retrieve from Org".</div>';
+    return;
+  }
+  listEl.innerHTML = flows.map(f => `
+    <div class="flow-card" onclick="selectRetrieved('${f.flow_api_name}')">
+      <div class="flow-card-name">${escHtml(f.flow_api_name)}</div>
+      <div class="flow-card-meta">
+        <span class="tag" style="background:#e0f7fa;color:#006064">Retrieved</span>
+        <span>${(f.size / 1024).toFixed(1)} KB</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function selectRetrieved(flowApiName) {
+  document.getElementById('flow-detail').innerHTML =
+    '<div class="placeholder">Loading…</div>';
+  let flow;
+  try {
+    const res = await fetch(`/retrieved/${flowApiName}`);
+    if (!res.ok) throw new Error('Not found');
+    flow = await res.json();
+    flow.flow_api_name = flowApiName;
+    flow.label = flow.label || flowApiName;
+  } catch (e) {
+    document.getElementById('flow-detail').innerHTML =
+      '<div class="placeholder">Failed to load retrieved flow.</div>';
+    return;
+  }
+  document.getElementById('flow-detail').innerHTML =
+    buildDetailHTML(flow, { mode: 'retrieved' });
+
+  document.querySelectorAll('.vars-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.vars-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  document.getElementById('deploy-btn').addEventListener('click', () => deployRetrieved(flowApiName));
+  document.getElementById('export-btn').addEventListener('click', () => {
+    window.open(`/retrieved/${flowApiName}/xml`);
+  });
+  loadOrgs();
+}
+
+async function deployRetrieved(flowApiName) {
+  const orgAlias = document.getElementById('deploy-org-select').value;
+  const statusEl = document.getElementById('deploy-status');
+  if (!orgAlias) {
+    statusEl.textContent = 'Please select a target org.';
+    statusEl.className = 'deploy-status error';
+    return;
+  }
+  if (pollInterval) clearInterval(pollInterval);
+  statusEl.textContent = 'Deploying…';
+  statusEl.className = 'deploy-status';
+  document.getElementById('deploy-btn').disabled = true;
+
+  let jobId;
+  try {
+    const res = await fetch(`/retrieved/${flowApiName}/deploy`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ org_alias: orgAlias }),
+    });
+    const data = await res.json();
+    jobId = data.job_id;
+  } catch (e) {
+    statusEl.textContent = 'Deploy request failed: ' + e.message;
+    statusEl.className = 'deploy-status error';
+    document.getElementById('deploy-btn').disabled = false;
+    return;
+  }
+
+  pollInterval = setInterval(async () => {
+    try {
+      const poll = await fetch(`/deploy/${jobId}`);
+      const job = await poll.json();
+      if (job.status === 'success') {
+        clearInterval(pollInterval);
+        statusEl.textContent = `✓ Deployed successfully to ${orgAlias}`;
+        statusEl.className = 'deploy-status success';
+        document.getElementById('deploy-btn').disabled = false;
+      } else if (job.status === 'error') {
+        clearInterval(pollInterval);
+        statusEl.textContent = 'Deploy failed: ' + (job.error || 'unknown error');
+        statusEl.className = 'deploy-status error';
+        document.getElementById('deploy-btn').disabled = false;
+      }
+    } catch (e) {
+      clearInterval(pollInterval);
+      statusEl.textContent = 'Poll error: ' + e.message;
+      statusEl.className = 'deploy-status error';
+      document.getElementById('deploy-btn').disabled = false;
+    }
+  }, 2000);
+}
+
+// ── Roundtrip: Retrieve form ──────────────────────────────────
+
+async function showRetrieveForm() {
+  document.getElementById('topbar-title').textContent = 'Retrieve from Org';
+  document.getElementById('flow-count').textContent = 'New retrieve';
+  document.getElementById('flow-list-items').innerHTML =
+    '<div class="empty-state">Fill the form to pull a flow from a connected org.</div>';
+
+  let orgs = [];
+  try { orgs = await (await fetch('/orgs')).json(); } catch (e) {}
+  const orgOptions = orgs.length
+    ? orgs.map(o => `<option value="${o.alias}">${o.alias} — ${o.username}</option>`).join('')
+    : '<option value="">No orgs connected — run `sf org login web`</option>';
+
+  document.getElementById('flow-detail').innerHTML = `
+    <div class="detail-header">
+      <div><div class="detail-title">📥 Retrieve a Flow</div></div>
+    </div>
+    <div class="deploy-panel">
+      <h3>Pull flow from org</h3>
+      <div class="deploy-row" style="flex-direction:column;align-items:stretch;gap:10px;">
+        <input id="retrieve-api-name" class="org-select" style="padding:8px;"
+               placeholder="Flow API name (e.g. Lead_Assignment)" />
+        <select class="org-select" id="retrieve-org-select">${orgOptions}</select>
+        <button class="btn btn-primary" id="retrieve-btn" ${orgs.length ? '' : 'disabled'}>Retrieve →</button>
+      </div>
+      <div class="deploy-status" id="retrieve-status"></div>
+    </div>
+  `;
+  document.getElementById('retrieve-btn').addEventListener('click', submitRetrieve);
+}
+
+async function submitRetrieve() {
+  const apiName = document.getElementById('retrieve-api-name').value.trim();
+  const orgAlias = document.getElementById('retrieve-org-select').value;
+  const statusEl = document.getElementById('retrieve-status');
+  if (!apiName) {
+    statusEl.textContent = 'Flow API name is required.';
+    statusEl.className = 'deploy-status error';
+    return;
+  }
+  if (!orgAlias) {
+    statusEl.textContent = 'Select a target org.';
+    statusEl.className = 'deploy-status error';
+    return;
+  }
+  if (retrievePollInterval) clearInterval(retrievePollInterval);
+  statusEl.textContent = `Retrieving ${apiName} from ${orgAlias}…`;
+  statusEl.className = 'deploy-status';
+  document.getElementById('retrieve-btn').disabled = true;
+
+  let jobId;
+  try {
+    const res = await fetch('/retrieve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ flow_api_name: apiName, org_alias: orgAlias }),
+    });
+    jobId = (await res.json()).job_id;
+  } catch (e) {
+    statusEl.textContent = 'Retrieve request failed: ' + e.message;
+    statusEl.className = 'deploy-status error';
+    document.getElementById('retrieve-btn').disabled = false;
+    return;
+  }
+
+  retrievePollInterval = setInterval(async () => {
+    try {
+      const job = await (await fetch(`/retrieve/${jobId}`)).json();
+      if (job.status === 'success') {
+        clearInterval(retrievePollInterval);
+        statusEl.textContent = `✓ Retrieved ${apiName}. Switching to Retrieved Flows…`;
+        statusEl.className = 'deploy-status success';
+        setTimeout(() => switchView('retrieved'), 800);
+      } else if (job.status === 'error') {
+        clearInterval(retrievePollInterval);
+        statusEl.textContent = 'Retrieve failed: ' + (job.error || 'unknown error');
+        statusEl.className = 'deploy-status error';
+        document.getElementById('retrieve-btn').disabled = false;
+      }
+    } catch (e) {
+      clearInterval(retrievePollInterval);
+      statusEl.textContent = 'Poll error: ' + e.message;
+      statusEl.className = 'deploy-status error';
+      document.getElementById('retrieve-btn').disabled = false;
+    }
+  }, 2000);
+}
+
+// ── View routing ──────────────────────────────────────────────
+
+function switchView(view, category) {
+  currentView = view;
+  document.querySelectorAll('.sidebar-item[data-category], .sidebar-item[data-view]')
+    .forEach(i => i.classList.remove('active'));
+  if (view === 'library') {
+    selectedCategory = category || 'All';
+    const sel = document.querySelector(`.sidebar-item[data-category="${selectedCategory}"]`);
+    if (sel) sel.classList.add('active');
+    document.getElementById('topbar-title').textContent = 'Flow Library';
+    document.getElementById('search').style.display = '';
+    loadFlows(selectedCategory);
+  } else if (view === 'retrieved') {
+    document.querySelector('.sidebar-item[data-view="retrieved"]').classList.add('active');
+    document.getElementById('search').style.display = 'none';
+    loadRetrieved();
+  } else if (view === 'retrieve-form') {
+    document.querySelector('.sidebar-item[data-view="retrieve-form"]').classList.add('active');
+    document.getElementById('search').style.display = 'none';
+    showRetrieveForm();
+  }
+}
+
 // ── Utility ───────────────────────────────────────────────────
 
 function escHtml(str) {
@@ -517,12 +758,11 @@ function escHtml(str) {
 document.getElementById('search').addEventListener('input', renderFlowList);
 
 document.querySelectorAll('.sidebar-item[data-category]').forEach(el => {
-  el.addEventListener('click', () => {
-    document.querySelectorAll('.sidebar-item[data-category]').forEach(i => i.classList.remove('active'));
-    el.classList.add('active');
-    selectedCategory = el.dataset.category;
-    loadFlows(selectedCategory);
-  });
+  el.addEventListener('click', () => switchView('library', el.dataset.category));
+});
+
+document.querySelectorAll('.sidebar-item[data-view]').forEach(el => {
+  el.addEventListener('click', () => switchView(el.dataset.view));
 });
 
 document.getElementById('refresh-btn').addEventListener('click', async () => {
